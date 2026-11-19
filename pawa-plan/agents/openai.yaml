@@ -1,0 +1,4 @@
+interface:
+  display_name: "PawaPos Plan"
+  short_description: "Draw a task plan as diagrams on one private artifact page"
+  default_prompt: "Use $pawa-plan to draw the plan for this task as high-level diagrams, publish the page, and keep it updated as steps finish."

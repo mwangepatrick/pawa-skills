@@ -1,0 +1,4 @@
+interface:
+  display_name: "PawaPos Explain"
+  short_description: "Draw the proven root cause of a failure on one private artifact page"
+  default_prompt: "Use $pawa-explain to reproduce this failure, confirm the cause, and draw it on one private artifact page."

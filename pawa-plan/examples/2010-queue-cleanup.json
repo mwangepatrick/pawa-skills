@@ -1,0 +1,82 @@
+{
+  "title": "Queue Cleanup Fatal",
+  "eyebrow": "Issue #2010 · branch 2010-queue-cleanup-fatal",
+  "heading": "No fatal when two queue runners tidy up together",
+  "summary": "Two Action Scheduler runners can delete the same completed action; the second one threw and killed the request. The fix is committed; proving and shipping it are left.",
+  "next": "Write the unit test for a missing action ID, then set up two overlapping runners for QA.",
+  "views": [
+    {
+      "type": "tree",
+      "goal": "No fatal when two runners clean up the same action",
+      "children": [
+        { "label": "Understand it", "children": [
+          { "label": "Two runners finish together, both tidy up", "status": "done" },
+          { "label": "`delete_action()` throws on a missing ID", "status": "done" }
+        ]},
+        { "label": "Fix the code", "children": [
+          { "label": "One helper skips missing IDs: `delete_actions()`", "status": "done" },
+          { "label": "`remove_completed()` uses it (queue, send)", "status": "done" },
+          { "label": "`remove_pending()` uses it (notifications, license)", "status": "done" }
+        ]},
+        { "label": "Prove it", "children": [
+          { "label": "Unit test: missing ID doesn't throw" },
+          { "label": "QA: two concurrent runners, no fatal" },
+          { "label": "Real IDs still deleted, log rows cleaned" }
+        ]},
+        { "label": "Ship it", "children": [
+          { "label": "Self-review on HEAD" },
+          { "label": "CHANGELOG entry under UNRELEASED" },
+          { "label": "Draft PR, title = issue title" }
+        ]}
+      ]
+    },
+    {
+      "type": "flow",
+      "lanes": ["Runner A", "Runner B"],
+      "panels": [
+        { "title": "Before", "steps": [
+          { "lane": "all", "text": "Both query completed actions: `[41, 42]`" },
+          { "lane": "Runner A", "text": "delete 41 ✓" },
+          { "lane": "Runner A", "text": "delete 42 ✓" },
+          { "lane": "Runner B", "text": "delete 41: already gone, throws", "state": "bad" },
+          { "lane": "Runner B", "text": "Uncaught exception, request fatals", "state": "bad" }
+        ]},
+        { "title": "After", "steps": [
+          { "lane": "all", "text": "Both query completed actions: `[41, 42]`" },
+          { "lane": "Runner A", "text": "delete 41 ✓" },
+          { "lane": "Runner A", "text": "delete 42 ✓" },
+          { "lane": "Runner B", "text": "41 gone: skip", "state": "good" },
+          { "lane": "Runner B", "text": "42 gone: skip", "state": "good" },
+          { "lane": "Runner B", "text": "Request finishes", "state": "good" }
+        ]}
+      ],
+      "note": "The red steps are what QA must reproduce on develop first."
+    },
+    {
+      "type": "deps",
+      "nodes": [
+        { "id": "fix", "label": "Fix: skip missing IDs", "note": "fca53d0e", "status": "done" },
+        { "id": "unit", "label": "Unit test", "note": "missing ID, no throw", "after": ["fix"] },
+        { "id": "qa", "label": "QA: two runners at once", "note": "needs overlapping runners (WP-CLI + cron)", "after": ["fix"], "size": 3 },
+        { "id": "log", "label": "CHANGELOG entry", "note": "blocked by nothing" },
+        { "id": "review", "label": "Self-review", "after": ["unit"] },
+        { "id": "pr", "label": "Draft PR", "after": ["review", "qa", "log"] }
+      ],
+      "note": "Start the CHANGELOG and the unit test now; they run while QA is being set up."
+    },
+    {
+      "type": "ladder",
+      "why": ["Queue cleanup never takes down a request", "Sites send email reliably under load"],
+      "task": "Skip queue actions another runner already deleted",
+      "how": ["Catch the throw per ID", "Lock the cleanup so one runner does it", "Delete with a single SQL query"]
+    },
+    {
+      "type": "risks",
+      "risks": [
+        { "text": "The catch hides a real store failure", "likelihood": 1, "impact": 3, "mitigation": "Catch only InvalidArgumentException, not all exceptions.", "status": "done" },
+        { "text": "QA can't reproduce the race, so the fix ships unproven", "likelihood": 3, "impact": 2, "mitigation": "Unit test the missing-ID path directly." },
+        { "text": "Log rows orphaned for skipped IDs", "likelihood": 1, "impact": 1, "mitigation": "The runner that deleted the action already removed them." }
+      ]
+    }
+  ]
+}

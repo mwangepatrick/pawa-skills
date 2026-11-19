@@ -32,6 +32,16 @@ Create, update, review, draft, or publish PawaPos customer articles for docs.cos
 
 **WordPress connection:** [pawa-wp](./pawa-wp/) is a documentation-only MCP for this site's Heroic KB articles. REST handles article management; the browser verifies rendering and category placement. Setup and live access verification are separate from installing the skill.
 
+### [pawa-plan](./pawa-plan/)
+Draw a task plan as high-level diagrams (issue tree, before/after flow, dependency map, abstraction ladder, pre-mortem) on one private artifact page, kept updated as steps finish. A small JSON file is rendered by `scripts/pawa-plan.mjs`; no hand-written HTML.
+
+**Use when:** Planning a task, picking up an issue or branch, scoping a fix, or asked to "plan", "draw" or "map" work.
+
+### [pawa-explain](./pawa-explain/)
+Draw the proven root cause of a failure on one private artifact page: what the thing does, causes ruled out, the state change that breaks it, conditions, fix options and evidence. Rendered by `scripts/pawa-explain.mjs`.
+
+**Use when:** Explaining why a bug, failing test, CI run or incident happened. Planning the fix is `pawa-plan`.
+
 ### 1. [pawadesigner](./pawadesigner/)
 Form design skill for PawaPos project—design Syncfusion-based forms with hard rules for components, styling, date formats, and accessibility.
 

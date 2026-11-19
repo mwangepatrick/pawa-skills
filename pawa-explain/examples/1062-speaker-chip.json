@@ -1,0 +1,168 @@
+{
+  "title": "The 11th Speaker Chip",
+  "eyebrow": "Sugar Calendar · issue #1062 · WP 7.2-beta5 watcher run",
+  "heading": "The 11th Speaker Chip",
+  "summary": "One E2E test expected 10 speaker chips in the event editor and saw 11. This page explains the test, then works out the cause step by step.",
+  "verdict": [
+    { "label": "Failed test", "value": "`speakers.spec.ts:102`", "note": "Failed on the first try and the retry" },
+    { "label": "Caused by WP 7.2?", "value": "No", "note": "Passes alone on 7.1.4 and 7.2-beta5" },
+    { "label": "Cause", "value": "A leftover database row", "note": "Reproduced locally, same error" }
+  ],
+  "next": "Choose fix A (plugin), B (test) or both. The table at the bottom compares them.",
+  "views": [
+    {
+      "type": "anatomy",
+      "title": "What the test checks",
+      "intro": "The test makes sure the Speakers dropdown still offers a speaker who isn't attached, even when ten others already are.",
+      "steps": [
+        { "title": "Seed 11 speakers", "text": "S1 to S11, through the seeder." },
+        { "title": "Create 1 event", "text": "Attach S2 to S11 (10 speakers). S1 stays free." },
+        { "title": "Open the event editor", "text": "Speakers tab. Choices.js draws one chip per attached speaker." },
+        { "title": "Count the chips", "text": "Expect exactly 10, then check that S1 is in the dropdown." }
+      ],
+      "expected": { "label": "Expected · 10 chips", "items": ["S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", { "text": "S1 in the dropdown", "kind": "free" }] },
+      "actual": { "label": "CI got · 11 chips", "items": ["S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", { "text": "S?", "kind": "extra" }], "note": "The extra chip is a speaker this test never attached." },
+      "note": "The chip count comes straight from the database: `SELECT speaker_id FROM wp_sc_event_speaker_relationships WHERE event_id = X`. An 11th chip means that query returned 11 rows for this event."
+    },
+    {
+      "type": "causes",
+      "title": "What could cause it?",
+      "intro": "Split the question into possible causes, then test each one.",
+      "question": "Why did the event show 11 speakers?",
+      "branches": [
+        { "text": "WordPress 7.2 changed something", "verdict": "ruled-out", "why": "The spec passes 3/3 when run alone on 7.2-beta5, and on 7.1.4." },
+        { "text": "Slow CI, a timing flake", "verdict": "ruled-out", "why": "A flake gives a different result on the retry. Here the count was 11 on all 33 polls, on both attempts." },
+        { "text": "Data left in the database by earlier tests", "verdict": "confirmed", "why": "Planting one leftover row at the event's ID reproduces the exact CI error: `Expected: 10, Received: 11` at line 155." }
+      ]
+    },
+    {
+      "type": "states",
+      "title": "How the extra row reaches the event",
+      "intro": "Two tables matter: the events table and the table that links events to speakers. Follow event ID **32** through the full suite run.",
+      "frames": [
+        {
+          "who": "an earlier speaker test",
+          "title": "Event 32 is created and gets a speaker",
+          "tables": [
+            { "name": "wp_sc_events", "rows": [{ "cells": ["id 32", "test event"], "state": "new" }] },
+            { "name": "wp_sc_event_speaker_relationships", "rows": [{ "cells": ["event 32", "speaker X"], "state": "new" }] }
+          ]
+        },
+        {
+          "who": "that test's cleanup, through WP-CLI",
+          "title": "Event 32 is deleted, but its speaker link stays",
+          "hot": true,
+          "tables": [
+            { "name": "wp_sc_events", "rows": [{ "cells": ["id 32", "test event"], "state": "gone" }] },
+            { "name": "wp_sc_event_speaker_relationships", "rows": [{ "cells": ["event 32", "speaker X"], "state": "stale" }] }
+          ],
+          "text": "The code that removes speaker links on delete is registered only inside wp-admin (`Feature.php`, behind `is_admin()`). WP-CLI is not wp-admin, so it never runs."
+        },
+        {
+          "who": "admin-onboarding-handholding.spec.ts, test 180 in CI",
+          "title": "The events table is emptied and IDs restart at 1",
+          "hot": true,
+          "tables": [
+            { "name": "wp_sc_events · TRUNCATE", "rows": [] },
+            { "name": "wp_sc_event_speaker_relationships · not touched", "rows": [{ "cells": ["event 32", "speaker X"], "state": "stale" }] }
+          ],
+          "counter": { "label": "next event ID", "value": "1", "reset": true },
+          "text": "This spec already clears `wp_sc_eventmeta` for the same reason (#874). It doesn't clear the speaker links."
+        },
+        {
+          "who": "Playwright global setup",
+          "title": "The 31 baseline events are seeded again",
+          "tables": [
+            { "name": "wp_sc_events", "rows": [["id 1 to 31", "baseline"]] },
+            { "name": "wp_sc_event_speaker_relationships", "rows": [{ "cells": ["event 32", "speaker X"], "state": "stale" }] }
+          ],
+          "counter": { "label": "next event ID", "value": "32" }
+        },
+        {
+          "who": "speakers.spec.ts:102, the failing test",
+          "title": "The new event gets ID 32 and inherits speaker X",
+          "hot": true,
+          "tables": [
+            { "name": "wp_sc_events", "rows": [{ "cells": ["id 32", "E2E-SPK-B-event"], "state": "new" }] },
+            { "name": "wp_sc_event_speaker_relationships", "rows": [{ "cells": ["event 32", "speaker X"], "state": "stale" }, { "cells": ["event 32", "S2 … S11 (10 rows)"], "state": "new" }] }
+          ],
+          "text": "The editor reads 11 rows for event 32 and draws 11 chips."
+        }
+      ],
+      "note": "ID 32 is the ID this happened at on the local reproduction. In CI it is whichever ID lines up; which earlier test left the row is not confirmed."
+    },
+    {
+      "type": "conditions",
+      "title": "What has to be true at once",
+      "intro": "The test fails only when all three conditions are true together. Remove any one and it passes.",
+      "result": "Test sees 11 chips, expected 10",
+      "conditions": [
+        {
+          "title": "A leftover speaker link exists",
+          "text": "A deleted event's link row is still in the table.",
+          "source": "cleanup is wp-admin only",
+          "cuts": [
+            { "fix": "Fix A removes it", "text": "Cleanup runs on every delete, so no row is left." },
+            { "fix": "Fix B removes it", "text": "The TRUNCATE also clears the links table." }
+          ]
+        },
+        {
+          "title": "Event IDs start over",
+          "text": "The events table is emptied and the ID counter restarts at 1.",
+          "source": "onboarding spec TRUNCATE",
+          "open": "**Not proposed.** The onboarding test needs zero events, and TRUNCATE is how it gets them."
+        },
+        {
+          "title": "The new event lands on the old ID",
+          "text": "31 baseline events are reseeded, so the test's event gets 32.",
+          "source": "suite order",
+          "open": "**Can't fix.** Depends on how many events run before it. This is why it fails only sometimes."
+        }
+      ],
+      "insight": "Both fixes remove the same condition. A stops the leftover row being created, and also fixes it for real sites. B wipes leftover rows when IDs reset."
+    },
+    {
+      "type": "matrix",
+      "title": "Which deletes clean up speaker links",
+      "intro": "An event can be removed in five ways. Only one of them removes its speaker links today.",
+      "rowHeader": "How the event is removed",
+      "columns": ["Today", "With fix A", "With fix B"],
+      "rows": [
+        { "label": "Delete in wp-admin", "sub": "Events screen, Delete Permanently", "cells": [{ "text": "cleans", "tone": "good" }, { "text": "cleans", "tone": "good" }, { "text": "cleans", "tone": "good" }] },
+        { "label": "Delete through WP-CLI", "sub": "wp post delete, as the tests do", "highlight": true, "cells": [{ "text": "leaves rows", "tone": "bad" }, { "text": "cleans", "tone": "good" }, { "text": "leaves rows", "tone": "bad" }] },
+        { "label": "Delete through the REST API", "sub": "from code, not run", "cells": [{ "text": "leaves rows", "tone": "bad" }, { "text": "cleans", "tone": "good" }, { "text": "leaves rows", "tone": "bad" }] },
+        { "label": "Trash emptied by WP cron", "sub": "after 30 days, from code, not run", "cells": [{ "text": "leaves rows", "tone": "bad" }, { "text": "cleans", "tone": "good" }, { "text": "leaves rows", "tone": "bad" }] },
+        { "label": "TRUNCATE in the onboarding spec", "sub": "tests only, fires no hooks", "highlight": true, "cells": [{ "text": "leaves rows", "tone": "bad" }, { "text": "leaves rows", "tone": "bad" }, { "text": "cleans", "tone": "good" }] }
+      ],
+      "note": "Highlighted rows are the two paths this failure went through. Only both fixes together turn every row green."
+    },
+    {
+      "type": "callout",
+      "title": "Why the tests didn't flag it sooner",
+      "items": [
+        "The spec's own comment says *wp_delete_post clears speaker relationships via the plugin's delete hooks*. That is true only in wp-admin.",
+        "Truncating events gives a clean slate only for the tables it clears: event meta was added in #874, speaker links never were."
+      ]
+    },
+    {
+      "type": "fixes",
+      "title": "Fix options",
+      "options": [
+        { "name": "A · Plugin", "recommended": true, "change": "Register the speaker-link cleanup on event delete outside `is_admin()`", "time": "30–60 min", "fixes": "The real bug for WP-CLI, REST and cron deletes. Also stops the tests leaving rows behind." },
+        { "name": "B · Test", "change": "The onboarding spec's TRUNCATE also clears `wp_sc_event_speaker_relationships`", "time": "5 min", "fixes": "This failure only. Matches the #874 event meta fix." },
+        { "name": "Both", "change": "A + B", "time": "~1 h", "fixes": "Bug fixed, and the test no longer depends on the plugin's cleanup." }
+      ]
+    },
+    {
+      "type": "evidence",
+      "title": "Evidence",
+      "items": [
+        "CI run 43158958523: `Expected: 10, Received: 11` at `speakers.spec.ts:155`, on both attempts.",
+        "Local, WP 7.1.4: speakers spec alone, 3/3 passed.",
+        "Local, WP 7.2-beta5: speakers spec alone, 3/3 passed.",
+        "After that run, 10 speaker links still pointed at the deleted event.",
+        "TRUNCATE events and meta, plant one leftover link at event 32, run test 102: `Expected: 10, Received: 11` at line 155."
+      ]
+    }
+  ]
+}
