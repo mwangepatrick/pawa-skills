@@ -65,10 +65,10 @@ Labels: ≤ 8 words, verb-first for steps, `backticks` for code. Plain words, no
 ## 4. Render and publish
 
 ```bash
-node ~/.claude/skills/pawa-plan/scripts/pawa-plan.mjs ~/.claude-work/pawa-plans/<slug>.json -o <scratchpad>/<slug>.html
+node <skill-dir>/scripts/pawa-plan.mjs ~/.claude-work/pawa-plans/<slug>.json -o <scratchpad>/<slug>.html
 ```
 
-It prints the HTML path. If it prints errors instead, fix the JSON and rerun. Then publish:
+`<skill-dir>` is this skill's folder: `~/.claude/skills/pawa-plan` in Claude, `~/.codex/skills/pawa-plan` in Codex. It prints the HTML path. If it prints errors instead, fix the JSON and rerun. Then publish:
 
 - **First time:** publish the HTML with `icon: "diagram"` and a one-sentence `description`. Save the
   returned URL into the JSON as `"artifact"`.

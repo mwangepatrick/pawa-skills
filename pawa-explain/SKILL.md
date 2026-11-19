@@ -76,10 +76,10 @@ Text supports `` `code` ``, `**bold**` and `*italic*`. Plain words, no em-dashes
 ## 4. Render and publish
 
 ```bash
-node ~/.claude/skills/pawa-explain/scripts/pawa-explain.mjs ~/.claude-work/pawa-explains/<slug>.json -o <scratchpad>/<slug>.html
+node <skill-dir>/scripts/pawa-explain.mjs ~/.claude-work/pawa-explains/<slug>.json -o <scratchpad>/<slug>.html
 ```
 
-It prints the HTML path, or a list of errors to fix in the JSON. Then publish:
+`<skill-dir>` is this skill's folder: `~/.claude/skills/pawa-explain` in Claude, `~/.codex/skills/pawa-explain` in Codex. It prints the HTML path, or a list of errors to fix in the JSON. Then publish:
 
 - **First time:** publish the HTML with `icon: "bug"` and a one-sentence `description`. Save the
   returned URL into the JSON as `"artifact"`.
