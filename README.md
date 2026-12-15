@@ -42,6 +42,11 @@ Draw the proven root cause of a failure on one private artifact page: what the t
 
 **Use when:** Explaining why a bug, failing test, CI run or incident happened. Planning the fix is `pawa-plan`.
 
+### [pawa-screenshot](./pawa-screenshot/)
+Capture and annotate PawaPos Backoffice screens (WinForms dialogs and WPF views) for documentation without running the whole app. `Pawapos.exe --screenshot` renders one form to a PNG with fixture data and draws numbered callouts from a JSON spec; the skill finds the right form, probes whether it renders realistic data, adds a data seam when it does not, and writes the annotation legend. Includes `scripts/find-forms.ps1` and `scripts/capture.ps1`.
+
+**Use when:** Producing or refreshing screenshots for manuals, release notes or issues, or asked to "screenshot", "capture" or "annotate" a screen.
+
 ### 1. [pawadesigner](./pawadesigner/)
 Form design skill for PawaPos project—design Syncfusion-based forms with hard rules for components, styling, date formats, and accessibility.
 

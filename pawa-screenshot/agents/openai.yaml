@@ -1,0 +1,4 @@
+interface:
+  display_name: "PawaPos Screenshot"
+  short_description: "Capture and annotate Backoffice screens for documentation without running the app"
+  default_prompt: "Use $pawa-screenshot to find the screen I describe, capture it with realistic fixture data, annotate it with numbered callouts, and give me the image and legend."
