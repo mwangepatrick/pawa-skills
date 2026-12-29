@@ -2,9 +2,15 @@
 
 Read only applicable sections. A successful build, a generated Designer file and an actual Visual Studio Designer load are distinct evidence.
 
-### Golden Rule: Prove Designer Loadability Before Migrating a Form
+## Verification policy
 
-**Never begin a WinForms control migration until the complete design-time dependency and load path has been audited and proven.** A successful application build or runtime launch is not evidence that the Visual Studio designer can load the form.
+The agent performs source/dependency inspection, height calculations, compilation and relevant non-UI regressions, including permissions, financial correctness, rollback and concurrency. The user performs manual UI/visibility checks. Automated UI checks run only when the user explicitly requests them; this covers render/screenshot harnesses, visibility assertions, Designer loading, DPI and interaction tests. A build request or preview approval does not authorize them. This policy governs UI checks mentioned throughout the skill's references.
+
+Provide a concise manual checklist and the latest executable/DLL prerequisites. Report UI checks as pending until the user supplies results; do not claim visual or Designer success from source inspection or compilation. An explicitly requested automated suite runs against the completed sources' latest build and stays within its requested scope.
+
+### Audit Designer Compatibility Before Migrating a Form
+
+**Audit the complete design-time dependency and load path before a WinForms control migration.** A successful application build or runtime launch is not evidence that the Visual Studio designer can load the form.
 
 Before changing a form, perform this mandatory gate:
 
@@ -14,7 +20,7 @@ Before changing a form, perform this mandatory gate:
 4. Check architecture compatibility with the designer host. Visual Studio's modern WinForms designer is 64-bit; an `x86` project or x86-only dependency can fail design-time loading even when the application runs. Keep runtime host architecture requirements separate from the class-library architecture where possible.
 5. Ensure the form constructor is design-time safe. Call `InitializeComponent()` first, then return when `LicenseManager.UsageMode == LicenseUsageMode.Designtime` before database access, application-singleton access, device initialization, file I/O, or other runtime startup logic.
 6. Keep `*.Designer.cs` conventional and designer-generated: explicit field declarations, explicit control construction, explicit property assignments, and explicit event wiring. Do not use compressed one-line helpers, dynamic-only control factories, inline object graphs, or runtime-only initialization for controls that must be editable in Designer.
-7. Test the design-time load path before declaring the migration complete: the form must open in Visual Studio without parser, serialization, missing-assembly, missing-control, or `InitializeComponent` errors. If a third-party control cannot be loaded by the host, use and document a design-time placeholder/runtime control fallback rather than repeatedly adding guessed references.
+7. Leave actual Designer loading to the user's manual checks unless automated UI testing was explicitly requested. Report it separately from the completed source/dependency audit. If the user's results identify an incompatible third-party control, document a supported design-time placeholder/runtime fallback rather than repeatedly adding guessed references.
 
 This gate is mandatory because designer failures commonly appear as misleading secondary errors such as “variable is undeclared or was never assigned.” The first missing assembly or constructor exception is the root signal; all later CodeDom errors are usually cascades.
 
@@ -72,7 +78,7 @@ a themed button and can render button-style or unreliable checkbox visuals.
 
 ## Post-Refactor Regression Audit
 
-After changing a form, perform a before-versus-after audit and explicitly check:
+After changing a form, audit the source before versus after. The following includes the user's manual checklist; apply the verification policy above rather than launching UI tests automatically:
 
 - Every original control and named field still exists or has a documented replacement.
 - Checkbox fields use `CheckBoxAdv`, not `ThemedCheckButton`; verify checked and unchecked visuals as well as the `Checked` value.

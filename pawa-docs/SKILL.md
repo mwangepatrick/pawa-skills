@@ -28,3 +28,12 @@ Produce accurate, usable customer articles for https://docs.cosmopawa.com/. This
 | API write timed out or response was lost | Reconcile the target article before retrying; absence of a response is not proof of failure. |
 
 Read [worked-example.md](references/worked-example.md) when documenting customer tax details or learning the evidence format. It is a dated example, not proof of all installations. Behavioral evaluation cases and validation limits are in [validation.md](references/validation.md).
+
+## Video embeds
+
+When an article includes a video:
+
+- Verify the video is the intended demonstration and check its current title, channel, availability, and embeddable status. Make sure its subject matches the article steps; a URL alone does not establish that.
+- Prefer a native WordPress YouTube embed block or provider URL so WordPress can generate its embed markup. Keep the player within the article content container. Use a fluid width (100%) and a 16:9 aspect ratio; avoid fixed 500×375 sizing and do not imply full-bleed width unless the theme supports and displays it.
+- Read back both the saved content and WordPress-rendered content. Confirm the video ID and responsive sizing survive WordPress processing, and inspect the browser preview for actual width, aspect ratio, and layout at available viewport sizes. API-rendered HTML does not prove visual sizing or playback.
+- After publication, verify the public player and article layout. If browser verification is unavailable, report that limitation plainly and do not claim the embed was visually verified.

@@ -75,6 +75,8 @@ different operation is the principal command.
 
 ## Required review checks
 
+Use source inspection and the user's manual UI results under the [verification policy](designer-workflow.md); automate UI checks only when explicitly requested.
+
 Reject a form change if Export changes family between pages, Close is grey,
 blue/grey commands flash orange when pressed, disabled commands retain their
 enabled fill, Delete mode commits immediately, or any dropdown displays mixed

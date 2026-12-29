@@ -56,6 +56,8 @@ Reject a form change when any of these is true:
 
 ## Verification
 
+Apply the [verification policy](designer-workflow.md): calculate from source; leave visual checks below to the user unless automated UI testing was explicitly requested.
+
 - Compute the height budget from the Designer values; do not assume.
 - Open the form in the Designer and at runtime at 100%, 125% and 150%.
 - Confirm the footer stays visible and the body scrolls when the window is made
