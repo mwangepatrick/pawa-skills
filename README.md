@@ -173,3 +173,6 @@ For issues, questions, or contributions: Create an issue on GitHub or reach out 
 
 **Last updated:** 2026-08-06  
 **Skills installed:** 1 (pawadesigner)
+
+### YouTube video workflow
+For configuring the community YouTube MCP and adding videos to docs articles, see [pawa-docs YouTube workflow](./pawa-docs/references/youtube-mcp.md). OAuth secrets and tokens stay local and must never be committed.

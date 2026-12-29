@@ -37,3 +37,6 @@ When an article includes a video:
 - Prefer a native WordPress YouTube embed block or provider URL so WordPress can generate its embed markup. Keep the player within the article content container. Use a fluid width (100%) and a 16:9 aspect ratio; avoid fixed 500×375 sizing and do not imply full-bleed width unless the theme supports and displays it.
 - Read back both the saved content and WordPress-rendered content. Confirm the video ID and responsive sizing survive WordPress processing, and inspect the browser preview for actual width, aspect ratio, and layout at available viewport sizes. API-rendered HTML does not prove visual sizing or playback.
 - After publication, verify the public player and article layout. If browser verification is unavailable, report that limitation plainly and do not claim the embed was visually verified.
+
+## Video publishing
+For YouTube upload and embedded-video workflows, follow [youtube-mcp.md](references/youtube-mcp.md). Keep video upload separate from article publication and never store credentials or tokens in docs or the repository.

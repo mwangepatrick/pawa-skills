@@ -1,4 +1,10 @@
+import { readFile, stat } from 'node:fs/promises';
+import { basename, extname, isAbsolute } from 'node:path';
 const ORIGIN = 'https://docs.cosmopawa.com';
+const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+const PNG = {mime: 'image/png', magic: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]};
+const JPEG = {mime: 'image/jpeg', magic: [0xff, 0xd8, 0xff]};
+const IMAGE_TYPES = {'.png': PNG, '.jpg': JPEG, '.jpeg': JPEG};
 const STATUSES = ['publish', 'draft', 'pending', 'private'];
 export class WpError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -11,16 +17,19 @@ export class PawaWpClient {
   connectionStatus() {
     return {site: 'pawa-docs', origin: ORIGIN, credentials_present: Boolean(this.username && this.password), writes_enabled: this.allowWrites, scope: 'ht_kb documentation only'};
   }
-  async request(path, {method = 'GET', body, auth = true} = {}) {
+  async request(path, {method = 'GET', body, auth = true, file, timeout = 15000} = {}) {
     const readOnly = method === 'GET' || method === 'OPTIONS';
     if (!path.startsWith('/wp-json/') || path.includes('..') || path.includes('\\')) throw new WpError('ROUTE_INVALID', 'Invalid REST route');
     const url = new URL(path, ORIGIN);
     if (url.origin !== ORIGIN) throw new WpError('ROUTE_INVALID', 'Invalid REST origin');
-    const headers = {'Content-Type':'application/json'};
+    const headers = file
+      ? {'Content-Type':file.mime, 'Content-Disposition':`attachment; filename="${file.name}"`}
+      : {'Content-Type':'application/json'};
+    const payload = file ? {body:file.bytes} : body === undefined ? {} : {body:JSON.stringify(body)};
     if (auth && this.username && this.password) headers.Authorization = `Basic ${Buffer.from(`${this.username}:${this.password}`).toString('base64')}`;
     let res;
     try {
-      res = await this.fetch(url.href, {method, headers, redirect:'error', signal:AbortSignal.timeout(15000), ...(body === undefined ? {} : {body:JSON.stringify(body)})});
+      res = await this.fetch(url.href, {method, headers, redirect:'error', signal:AbortSignal.timeout(timeout), ...payload});
     } catch {
       throw new WpError(readOnly ? 'CONNECTION_FAILED' : 'WRITE_UNCERTAIN', readOnly ? 'REST connection failed; no credentials or server details returned' : 'Write response unavailable; reconcile before retrying');
     }
@@ -146,6 +155,31 @@ export class PawaWpClient {
   async createDraft(fields) {
     this.requireWrites(); const body=await this.prepareFields(fields,true); const d=await this.discover();
     return this.writeAndVerify(this.route(d.article),{...body,status:'draft'});
+  }
+  async readImage(path) {
+    const invalid = new WpError('FILE_INVALID', 'Provide an absolute path to an existing PNG or JPEG under 10 MB with a simple filename');
+    if (typeof path !== 'string' || !isAbsolute(path)) throw invalid;
+    const name = basename(path), type = IMAGE_TYPES[extname(name).toLowerCase()];
+    if (!type || !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(name)) throw invalid;
+    let bytes;
+    try {
+      const info = await stat(path);
+      if (!info.isFile() || info.size > MAX_MEDIA_BYTES) throw invalid;
+      bytes = await readFile(path);
+    } catch { throw invalid; }
+    if (!type.magic.every((byte, i) => bytes[i] === byte)) throw invalid;
+    return {name, mime: type.mime, bytes};
+  }
+  async uploadMedia({path}) {
+    this.requireWrites();
+    const file = await this.readImage(path);
+    const saved = (await this.request('/wp-json/wp/v2/media', {method:'POST', file, timeout:60000})).data;
+    if (!saved || !Number.isInteger(saved.id) || saved.id <= 0) throw new WpError('WRITE_UNCERTAIN', 'Upload returned no usable media ID; check the Media Library before retrying');
+    try {
+      const media = (await this.request(`/wp-json/wp/v2/media/${saved.id}?context=edit`)).data;
+      if (media.id !== saved.id || media.mime_type !== file.mime || new URL(media.source_url).origin !== ORIGIN) throw new Error('mismatch');
+      return {id:media.id, mime_type:media.mime_type, source_url:media.source_url, verified:true};
+    } catch { throw new WpError('READBACK_FAILED', `Media ${saved.id} upload returned success but read-back is unverified; do not repeat the upload`); }
   }
   async checkVersion(id,expected) {
     if(typeof expected!=='string'||!expected)throw new WpError('VERSION_REQUIRED','expected_modified_gmt required');

@@ -17,6 +17,7 @@ export const definitions = [
   tool('wp_create_draft','Create an authorized documentation draft; explicit fields, category validation and read-back; reconcile ambiguous writes','createDraft',fields,Object.keys(fields),false),
   tool('wp_update_article','Update authorized documentation fields with revision preflight; rejects draft-only edits of published articles','update',{id,expected_modified_gmt:text,intent:{type:'string',enum:['draft','live_update']},...fields},['id','expected_modified_gmt','intent'],false),
   tool('wp_publish_article','Publish an inspected draft only when requested; requires explicit intent, revision marker and browser verification','publish',{id,expected_modified_gmt:text,intent:{type:'string',enum:['publish']}},['id','expected_modified_gmt','intent'],false),
+  tool('wp_upload_media','Upload one authorized documentation screenshot (PNG or JPEG, absolute local path) to the docs media library; returns its public URL; no retries','uploadMedia',{path:text},['path'],false),
 ];
 function validate(schema,value) {
   if(!value || typeof value!=='object' || Array.isArray(value))throw new WpError('ARGS_INVALID','Object arguments required');

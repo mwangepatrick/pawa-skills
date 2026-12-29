@@ -27,6 +27,8 @@ No credential entry/setup tool is exposed. `wp_connection_status` reports creden
 
 Use the [pawa-docs skill](../pawa-docs/SKILL.md) to verify product claims before preparing content. Search for duplicates before creating; preserve ID and permalink for updates. Writes remain subject to the user's actual instruction—enabling the process flag is not approval for every publication.
 
+6. `wp_upload_media`: uploads one screenshot from an absolute local path to the Media Library and returns its `source_url`. PNG/JPEG only (extension and file signature must agree), 10 MB limit, same writes flag, no retries. Uploads are public once stored.
+
 Results contain structured JSON in MCP text content. Every write returns read-back comparison (`verified`, `differences`) and `browser_verification: required`. Sanitization/slug changes must be reviewed. Use the connected browser to check the public article and category listing and save a sanitized screenshot; this server does not itself capture browser screenshots.
 
 ## Safeguards and limits
