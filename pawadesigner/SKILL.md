@@ -36,6 +36,7 @@ Apply PawaPos UI standards through the project's actual shared controls and APIs
 
 | Task | Reference |
 | --- | --- |
+| WPF screens, tabs, modes, preview audit | [WPF screens](references/wpf-screens.md) |
 | Search / ReSearch | [Shared search contracts](references/search-research.md) |
 | Form base / dependencies | [SfForm](references/sfform.md) |
 | Dropdown migration | [SfComboBox](references/sfcombobox.md) |
@@ -48,6 +49,6 @@ Apply PawaPos UI standards through the project's actual shared controls and APIs
 
 ## Maintain and install
 
-The tracked source is `D:\cp\pp\pawapos-shared\.codex\skills\pawadesigner`. Update requested durable rules there, keeping detailed requirements in one authoritative reference. A one-off form choice does not authorize a universal redesign requirement.
+The tracked source is `D:\cp\pp\pawa-skills\pawadesigner`. Update requested durable rules there, keeping detailed requirements in one authoritative reference. A one-off form choice does not authorize a universal redesign requirement.
 
-Run `scripts/Sync-Installations.ps1` to update and hash-verify the complete Codex and Claude copies. Commit/push only intended skill files and preserve unrelated work. Installed copies are snapshots; resync after changes and report the source commit and verified installation paths.
+Where the Codex and Claude installations link to that folder, edits apply at once. Where they are copies, run `scripts/Sync-Installations.ps1` to update and hash-verify them. Commit/push only intended skill files and preserve unrelated work.
